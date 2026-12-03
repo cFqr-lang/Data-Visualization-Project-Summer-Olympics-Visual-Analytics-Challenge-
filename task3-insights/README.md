@@ -13,7 +13,7 @@
 
 - `pipeline/host_effect.py` / `geopolitics.py` / `inflation.py`：三个专题的数据管线（复用任务二口径，只产出 JSON/CSV）；
 - `data/*.json` 与 `data/host_effect_summary.csv`：测算底表与 ECharts 可复用聚合数据；
-- `site/render.mjs`：ECharts 渲染脚本（SSR 出 SVG + Edge 出 PNG@4x）；
+- `site/render.mjs`：ECharts 渲染脚本（ECharts SSR 出 SVG，sharp 栅格化 PNG@4x；无浏览器、无动画截断）；
 - `exports/Fig3-1 … Fig3-10.png / .svg`：报告用图资产（浅色印刷主题）；
 - `report/findings.md`（S1）、`findings_s3.md`、`findings_s5.md`：摘要、口径方法、每图图注与 ≥100 字解读、结论与局限。
 
@@ -29,7 +29,7 @@ pnpm install                                   # 或 npm install
 node render.mjs                                # 生成 exports/ 的 PNG@4x 与 SVG
 ```
 
-依赖：任务二的 `data/raw/olympics_dataset.csv` 已就位，`task2-visual/pipeline/common.py`、`metrics.py` 可导入；渲染需要 Node ≥20 与本地 Edge（`render.mjs` 内 `EDGE` 路径可调）。
+依赖：任务二的 `data/raw/olympics_dataset.csv` 已就位，`task2-visual/pipeline/common.py`、`metrics.py` 可导入；渲染只需 Node ≥20 与 `echarts`、`sharp`（`pnpm install` 自动安装）。
 
 ## 口径
 
