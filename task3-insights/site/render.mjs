@@ -323,8 +323,17 @@ function buildCharts(d) {
     const germany = d.geo.germany;
     const lineOf = (code, color) => ({
       type: 'line', name: { GER: '德国 GER', FRG: '西德 FRG', GDR: '东德 GDR' }[code],
-      data: yrs.map((y) => (germany[code][y] != null ? [y, germany[code][y]] : null)),
-      connectNulls: false, lineStyle: { color, width: 2 }, itemStyle: { color },
+      data: yrs.map((y) => {
+        const v = germany[code][y];
+        if (v == null) return null;
+        // 东德 1984 缺席、1988 复出，该点前后断线会成孤立点：就地加注，避免读者误判为绘图瑕疵
+        if (code === 'GDR' && y === 1988) {
+          return { value: [y, v], label: { show: true, position: 'bottom', formatter: '1984 缺席\n1988 复出', fontSize: 11, color, lineHeight: 14 } };
+        }
+        return [y, v];
+      }),
+      connectNulls: false, showSymbol: true, symbol: 'circle', symbolSize: 4,
+      lineStyle: { color, width: 2 }, itemStyle: { color },
     });
     charts['Fig3-7'] = {
       file: 'Fig3-7_germany-split_4x.png', w: 1380, h: 720,
@@ -338,15 +347,7 @@ function buildCharts(d) {
         xAxis: { ...axisCommon, type: 'value', min: 1950, max: 2026, name: '届次（年份）', nameTextStyle: { color: C.muted } },
         yAxis: { ...axisCommon, type: 'value', name: '奖牌数（保守小项口径）', nameTextStyle: { color: C.muted } },
         series: [
-          {
-            ...lineOf('GER', C.slate),
-            markPoint: {
-              symbolSize: 1, data: [
-                { coord: [1980, 0], symbol: 'x', symbolSize: 12, itemStyle: { color: C.mint } },
-                { coord: [1984, 0], symbol: 'x', symbolSize: 12, itemStyle: { color: C.flame } },
-              ],
-            },
-          },
+          lineOf('GER', C.slate),
           lineOf('FRG', C.mint),
           lineOf('GDR', C.flame),
         ],
