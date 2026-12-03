@@ -143,6 +143,26 @@
   ul.tight { margin: 0 0 3mm 4.5mm; }
   ul.tight li { font-size: 9.4pt; line-height: 1.72; margin-bottom: 1.2mm; }
 
+  .flow { display: flex; align-items: stretch; margin: 3mm 0 2mm; }
+  .flow .box {
+    flex: 1;
+    background: #F5F3EC;
+    border-top: 1.6pt solid var(--gold);
+    padding: 2.6mm 2.6mm 3mm;
+  }
+  .flow .box:nth-child(5) { border-top-color: var(--silver); }
+  .flow .box:nth-child(7) { border-top-color: var(--bronze); }
+  .flow .box:nth-child(9) { border-top-color: var(--accent); }
+  .flow .box b { display: block; font-size: 8.6pt; margin-bottom: 1.2mm; letter-spacing: 0.02em; }
+  .flow .box span { display: block; font-size: 7.4pt; color: var(--muted); line-height: 1.55; }
+  .flow .arw {
+    display: flex;
+    align-items: center;
+    padding: 0 1.4mm;
+    color: var(--gold);
+    font-size: 11pt;
+  }
+
   /* 封面 */
   .cover {
     display: flex;
@@ -231,7 +251,7 @@
     <div class="abstract">
       本作品以 1896–2024 年夏季奥运会 <strong>252,565 行</strong>参赛记录为底本，先解决数据本身的六类缺陷，再回答三个问题：奖牌榜在什么口径下才可信、百年格局如何演变、主场优势究竟是脉冲还是台阶。
       审计发现两处足以改变结论的口径陷阱：2020 年起 Event 字段泛化会让小项口径少算 <strong>702 个奖牌单位</strong>，而按运动员行计数会把团体项目奖牌放大 <strong>2,840 枚</strong>。我们据此给出 strict 与 NOC-aware 两套口径，并让全篇结论同时接受两者检验。
-      在可信口径上，女性参赛占比用 124 年从 1.7% 走到 49.1%，但"接近半数"在项目层并不成立；东道主加成真实存在——20 届中 19 届高于基准、中位增量 <strong>+13.3 枚</strong>——却在下一届即蒸发大半，指数从 163 回落到 112，本质是"多派人"而非"多夺牌"的一次性脉冲。全部图表由开源管线从原始 CSV 一键生成，无外部数据。
+      在可信口径上，女性参赛占比用 124 年从 1.7% 走到 49.1%，但"接近半数"在项目层并不成立；东道主加成真实存在——20 届中 19 届高于基准、中位增量 <strong>+13.3 枚</strong>——却在下一届即蒸发大半，指数从 162 回落到 117，本质是"多派人"而非"多夺牌"的一次性脉冲。全部图表由开源管线从原始 CSV 一键生成，无外部数据。
     </div>
     <div class="nav">
       <span>01 数据体检</span><span>02 百年全景</span><span>03 专题深挖</span><span>04 结论</span>
@@ -242,7 +262,7 @@
       <div><div class="v">17,935</div><div class="k">奖牌单位 · NOC-aware</div></div>
       <div><div class="v">234</div><div class="k">参赛国家 / 地区</div></div>
       <div><div class="v">49.1%</div><div class="k">2024 女性参赛占比</div></div>
-      <div><div class="v">163→112</div><div class="k">东道主指数 T→T+1</div></div>
+      <div><div class="v">162→117</div><div class="k">东道主指数 T→T+1</div></div>
     </div>
     <div class="meta">
       <span>数据来源：Kaggle Summer Olympics Medals (1896–2024)，CC BY-NC-SA 4.0</span>
@@ -251,8 +271,67 @@
   </div>
 </div>
 
-<!-- ============ P2 数据体检（一） ============ -->
+<!-- ============ P2 研究问题与作品结构 ============ -->
 <div class="page" data-page="2">
+  <div class="rh"><span><b>00 研究问题</b> · 从提问到口径</span><span>数说奥运 1896–2024</span></div>
+  <h2><span class="num">00</span>三个问题，决定整份报告的形状</h2>
+  <div class="sub">我们不是先画图再找故事，而是先把问题钉死，再倒推需要什么口径、什么图、什么检验。</div>
+
+  <p class="lead">奥运会是少数横跨 128 年、覆盖 200 余个国家、且统计规则本身不断变化的公共数据集。它看起来"干净"——奖牌榜人人会读；但真正动手算一遍就会发现：同一个问题换一种分母，答案就变了。</p>
+
+  <table>
+    <tr><th style="width:12%">编号</th><th style="width:30%">研究问题</th><th>为什么值得单独回答</th></tr>
+    <tr><td>Q1</td><td>口径问题：小项口径与运动员行口径的差异有多大、集中在哪</td><td>奖牌榜、国家兴衰、性别结构三类问题的答案都随分母移动；不先固定口径，后面的所有图都不可比</td></tr>
+    <tr><td>Q2</td><td>演化问题：百年奖牌总量的膨胀来自哪里</td><td>是参赛规模扩张、小项扩容，还是少数国家产出突变？答案决定了"某国破百"到底算不算变强</td></tr>
+    <tr><td>Q3</td><td>机制问题：东道主优势是持续多年的台阶，还是主办期的一次性脉冲</td><td>如果是台阶，申办就是长期投资；如果是脉冲，它的价值只在短期曝光与产业带动</td></tr>
+  </table>
+
+  <h3 style="font-size:11.5pt;margin:4mm 0 2.5mm;">作品的四层结构</h3>
+  <div class="grid3">
+    <div style="border-left:2pt solid var(--gold);padding-left:3mm;">
+      <div style="font-size:8.2pt;color:var(--muted);letter-spacing:.08em;">第一层 · 地基</div>
+      <div style="font-weight:600;font-size:9.6pt;margin:1mm 0;">数据体检</div>
+      <div style="font-size:8.4pt;line-height:1.6;color:var(--muted);">六类缺陷处理、两套口径定义、21 项断言校验</div>
+    </div>
+    <div style="border-left:2pt solid var(--silver);padding-left:3mm;">
+      <div style="font-size:8.2pt;color:var(--muted);letter-spacing:.08em;">第二层 · 全景</div>
+      <div style="font-weight:600;font-size:9.6pt;margin:1mm 0;">四个视角</div>
+      <div style="font-size:8.4pt;line-height:1.6;color:var(--muted);">奖牌格局、国家兴衰、性别结构、项目演化</div>
+    </div>
+    <div style="border-left:2pt solid var(--bronze);padding-left:3mm;">
+      <div style="font-size:8.2pt;color:var(--muted);letter-spacing:.08em;">第三层 · 深挖</div>
+      <div style="font-weight:600;font-size:9.6pt;margin:1mm 0;">三个专题</div>
+      <div style="font-size:8.4pt;line-height:1.6;color:var(--muted);">东道主效应、地缘政治、奖牌通胀</div>
+    </div>
+  </div>
+  <p style="font-size:8.6pt;color:var(--muted);margin-top:2mm;">第四层是加分作品：可交互的故事站与仪表盘，不属于必做交付，但让读者能自行筛选与缩放。</p>
+
+  <h3 style="font-size:11.5pt;margin:4.5mm 0 2.5mm;">阅读约定</h3>
+  <p>全篇正文统一使用 <strong>NOC-aware 小项口径</strong>（定义见下页），凡涉及 strict 或运动员行口径的数字均显式标注，不会出现两套数字混用而不加说明的情况。每张图下方固定三段：图号与标题、一句话说明、口径脚注（口径 · 是否含 1906 · 数据版本）。若正文与图注数字不一致，以图注标注的口径为准，并在正文注明差异来源。</p>
+
+  <h3 style="font-size:11.5pt;margin:4.5mm 0 2.5mm;">这份数据的规模</h3>
+  <table>
+    <tr><th style="width:26%">维度</th><th class="num" style="width:20%">数值</th><th>说明</th></tr>
+    <tr><td>参赛记录</td><td class="num">252,565</td><td>一行 = 一名运动员在一个小项上的一次参赛；覆盖 1896–2024 共 29 届</td></tr>
+    <tr><td>带奖牌记录</td><td class="num">38,818</td><td>运动员行口径的奖牌总数，是"上界"；去重后为 17,935 个单位</td></tr>
+    <tr><td>国家 / 地区</td><td class="num">234</td><td>含历史政体代码（URS、EUN、GDR、ROC、AIN 等）</td></tr>
+    <tr><td>运动大类 / 事件</td><td class="num">约 60 / 5,188</td><td>大类按规范化后统计；事件为去重后的小项组数</td></tr>
+  </table>
+
+  <h3 style="font-size:11.5pt;margin:4mm 0 2.5mm;">我们刻意不做的事</h3>
+  <ul class="tight">
+    <li><strong>不引入外部变量</strong>：没有 GDP、人口、体育预算。效率只能回答"投入产出比"，不冒充因果。</li>
+    <li><strong>不预测未来</strong>：东道主持久性只观察到 T−1，T+1 要等 2028 洛杉矶，绝不外推。</li>
+    <li><strong>不为好看牺牲口径</strong>：宁可让图注多一行"此处为行口径"，也不让读者在不知情的情况下读到混合数字。</li>
+  </ul>
+
+  <div class="callout">
+    <b>写作动机：</b>可视化常见的失败不是"图画得丑"，而是"图画得很漂亮，但读者不知道这个数是怎么来的"。我们把近三成工作量放在数据体检上，就是为了让后面每一张图都能回答一句——<em>这个数字，凭什么？</em>
+  </div>
+</div>
+
+<!-- ============ P3 数据体检（一） ============ -->
+<div class="page" data-page="3">
   <div class="rh"><span><b>01 数据体检</b> · 口径定义</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">01</span>数据不是拿来就用的</h2>
   <div class="sub">在画第一张图之前，我们花了整段时间只做一件事：证明这 252,565 行数据到底能信到什么程度。</div>
@@ -277,10 +356,17 @@
   <div class="callout">
     <b>处理原则：</b>所有缺陷不"修补"，而是显式建模——能归一的归一（Sport 映射表），不能归一的保留原样并加注（1956 双城、政体变迁），口径分歧则同时给出两套数字，交由读者判断。
   </div>
+
+  <h3 style="font-size:11.5pt;margin:4mm 0 2mm;">体检留下什么</h3>
+  <table>
+    <tr><th style="width:26%">产物</th><th style="width:33%">位置</th><th>作用</th></tr>
+    <tr><td>清洗表</td><td><code>task1-data/output/</code></td><td>252,565 行一条不删，只做规范化与标注</td></tr>
+    <tr><td>21 项断言</td><td><code>pipeline/04_validate.py</code></td><td>校验值一旦漂移即中断，下游拿不到被改过的底表</td></tr>
+  </table>
 </div>
 
 <!-- ============ P3 数据体检（二）双口径 ============ -->
-<div class="page" data-page="3">
+<div class="page" data-page="4">
   <div class="rh"><span><b>01 数据体检</b> · 双口径</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">01</span>榜首不是事实，是分母的函数</h2>
   <div class="sub">同一份数据、同一届奥运会，换一种计法，名次就会变。我们把这条原则贯彻到全篇。</div>
@@ -308,7 +394,7 @@
   <p>这条原则会在后文反复出现：同一个"第一"，在行口径、strict、NOC-aware 下可能分别是美国、美国、美国，但中国与法国的名次会互换；同一句"女性参与接近半数"，放到项目层就会立刻破裂。</p>
 </div>
 <!-- ============ P4 A 奖牌格局（上） ============ -->
-<div class="page" data-page="4">
+<div class="page" data-page="5">
   <div class="rh"><span><b>02 百年全景</b> · A 奖牌格局</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">02</span>同一座榜首，四种分母</h2>
   <div class="sub">A 视角要回答的不是"谁最多"，而是"在什么计法下谁最多"。</div>
@@ -340,7 +426,7 @@
 </div>
 
 <!-- ============ P5 A 奖牌格局（下） ============ -->
-<div class="page" data-page="5">
+<div class="page" data-page="6">
   <div class="rh"><span><b>02 百年全景</b> · A 奖牌格局</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">02</span>奖牌在膨胀，头部却没怎么动</h2>
   <div class="sub">128 年里参赛规模涨了近 30 倍，奖牌数的"通胀"其实是小项扩容，而不是某国突然变强。</div>
@@ -350,13 +436,27 @@
     <figcaption><b>图 4</b>　左：以 1896 年为 100，奖牌、代表团、参赛人数、小项数的膨胀指数；右：逐届奖牌 Top 10 的时间轴条形赛。<br>口径：NOC-aware 小项 · 每届 · 不含 1906</figcaption>
   </div>
 
-  <p>1896 年只有 12 个代表团、380 条参赛记录、120 个去重奖牌单位；到 2024 年，这三个数字变成 <strong>206、11,113、1,027</strong>，参赛规模约为 1896 年的 29 倍。与此同时，榜首美国的单届奖牌从 11 枚涨到 126 枚——增幅远小于参赛规模的膨胀。</p>
+  <p>1896 年只有 12 个代表团、380 条参赛记录、120 个去重奖牌单位；到 2024 年，这三个数字变成 <strong>206、11,113、1,027</strong>，参赛规模约为 1896 年的 29 倍。与此同时，榜首美国的单届金牌从 11 枚涨到 39 枚——3.5 倍，远小于参赛规模的膨胀。</p>
 
   <p>把三个指数画在一起就能看出：奖牌曲线几乎与"小项数 + 参赛人数"同步，而不是与任何单一国家的产出同步。这意味着<em>"奖牌总数破百"这件事本身没有跨届可比性</em>，必须换成每人次或每小项口径，才能谈"变强"。后文所有逐届比较，都建立在这个前提上。</p>
+
+  <h3 style="font-size:11.5pt;margin:5mm 0 2.5mm;">一届奥运能发多少奖牌，先由小项表决定</h3>
+  <p>把 2024 年拆到制度层面，会得到一个比"谁第一"更硬的结论：官方 329 个小项，每项固定产生金、银、铜 3 枚，理论基线就是 <strong>987</strong> 个奖牌单位；NOC-aware 实际录得 1,027，多出的 40 个来自并列名次与双铜牌（每个获奖 NOC 各计 1）。1984 年的 221 个小项同理，基线 663。也就是说，一届奥运的奖牌额度先由小项表写死，运动员只是在这个额度内分配。</p>
+
+  <p>这解释了为什么"奖牌膨胀"不能用"运动员变强"来解释：小项数从 1984 年的 221 涨到 2024 年的 329（<strong>+49%</strong>），代表团从 140 涨到 206（<strong>+47%</strong>），两条曲线几乎同步，奖牌总量也就跟着同步。<em>不是谁变强了，而是可分的蛋糕变大了。</em></p>
+
+  <h3 style="font-size:11.5pt;margin:5mm 0 2.5mm;">同一件事的三种读法</h3>
+  <table>
+    <tr><th style="width:15%">读法</th><th class="num" style="width:20%">2024 代表值</th><th style="width:30%">能回答</th><th>陷阱</th></tr>
+    <tr><td>奖牌总数</td><td class="num">1,027 枚</td><td>谁拿得多、谁在榜上</td><td>随小项扩容自动上涨，跨届不可比</td></tr>
+    <tr><td>全球份额</td><td class="num">Top5 = 0.381</td><td>垄断是否松动</td><td>份额下降也可能只是分母变大</td></tr>
+    <tr><td>每人次产出</td><td class="num">0.168–0.217</td><td>投入产出比</td><td>没有外部变量，答不了"为什么强"</td></tr>
+  </table>
+  <p>这三种读法在本报告里不是三选一，而是分层使用：总量看格局（本章）、份额看稀释（第 03 章 S5）、每人次看效率（下一页）。任何单一读法都会给出片面结论。</p>
 </div>
 
 <!-- ============ P6 B 国家兴衰 ============ -->
-<div class="page" data-page="6">
+<div class="page" data-page="7">
   <div class="rh"><span><b>02 百年全景</b> · B 国家兴衰</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">02</span>九个国家，四种形状</h2>
   <div class="sub">用一条总榜看"国家兴衰"会掩盖断点。九宫格把百年拆成四种可比较的形状。</div>
@@ -377,7 +477,7 @@
 </div>
 
 <!-- ============ P7 C 她的奥运 ============ -->
-<div class="page" data-page="7">
+<div class="page" data-page="8">
   <div class="rh"><span><b>02 百年全景</b> · C 她的奥运</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">02</span>从 1.7% 到 49.1%，但"半数"只在总量上成立</h2>
   <div class="sub">124 年的女性参与弧线不是匀速上升，而是三次跃迁；到项目层，均衡立刻破裂。</div>
@@ -398,7 +498,7 @@
 </div>
 
 <!-- ============ P8 D 项目演化 ============ -->
-<div class="page" data-page="8">
+<div class="page" data-page="9">
   <div class="rh"><span><b>02 百年全景</b> · D 项目演化</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">02</span>稳定核心，轮换边缘</h2>
   <div class="sub">57 个大类里，六个贯穿 128 年，其余大多只活过一两届。奥运项目史比总量增长更能解释集中与扩张。</div>
@@ -419,7 +519,7 @@
 </div>
 
 <!-- ============ P9 X 优势结构与性别差 ============ -->
-<div class="page" data-page="9">
+<div class="page" data-page="10">
   <div class="rh"><span><b>02 百年全景</b> · 附 X 交叉视角</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">02</span>强国的超额优势，集中在少数路径上</h2>
   <div class="sub">两个可选视角：国家 × 项目优势矩阵，以及 2024 年项目层的性别差。</div>
@@ -440,7 +540,7 @@
 </div>
 
 <!-- ============ P10 S1 东道主（现象） ============ -->
-<div class="page" data-page="10">
+<div class="page" data-page="11">
   <div class="rh"><span><b>03 专题深挖</b> · S1 东道主效应</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">03</span>主场加成是一场脉冲，不是一级台阶</h2>
   <div class="sub">主办国确实变强了，但强大只维持一届。这是三个专题里最反直觉、也最经得起检验的一条。</div>
@@ -454,14 +554,14 @@
 
   <div class="figure half">
     <img src="../task3-insights/exports/Fig3-2_persistence_4x.png" alt="主场加成持续性">
-    <figcaption><b>图 14</b>　以东道主前后两届均值为 100 的奖牌指数；红线为中位数，彩线为六个代表国家。<br>口径：NOC-aware 小项 · 不含 1906</figcaption>
+    <figcaption><b>图 14</b>　以东道主前后两届均值为 100 的奖牌指数；红线为中位数，彩线为六个代表国家，灰线为其余东道主（MEX 1968 指数 720，已从坐标范围与中位数中剔除）。<br>口径：NOC-aware 小项 · 不含 1906</figcaption>
   </div>
 
-  <p>把时间轴拉开看：主办届指数中位数冲到 <strong>163</strong>，下一届即回落到 <strong>112</strong>、再下一届约 116——脉冲的大部分在一届之内蒸发。原因有两层：全项目参赛资格与主场投入是一次性的，下届即被收回；而东道主往往本就是上升期国家，T−1 指数只有 91，残留的 12–16 个百分点更多是趋势而非台阶。</p>
+  <p>把时间轴拉开看：主办届指数中位数冲到 <strong>162</strong>，下一届即回落到 <strong>117</strong>、再下一届约 113——脉冲的大部分在一届之内蒸发。原因有两层：全项目参赛资格与主场投入是一次性的，下届即被收回；而东道主往往本就是上升期国家，T−1 指数只有 91，残留的 13–17 个百分点更多是趋势而非台阶。</p>
 </div>
 
 <!-- ============ P11 S1 机制 ============ -->
-<div class="page" data-page="11">
+<div class="page" data-page="12">
   <div class="rh"><span><b>03 专题深挖</b> · S1 机制与显著性</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">03</span>多派人，而不是更会拿牌</h2>
   <div class="sub">加成的来源被拆成两个乘数：参赛规模与夺牌效率。结果与直觉相反。</div>
@@ -482,7 +582,7 @@
 </div>
 
 <!-- ============ P12 S3 地缘政治 ============ -->
-<div class="page" data-page="12">
+<div class="page" data-page="13">
   <div class="rh"><span><b>03 专题深挖</b> · S3 地缘政治</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">03</span>奖牌榜也是一张政治地图</h2>
   <div class="sub">抵制潮、苏联谱系、两德分立——三条线索说明：有些"主场大胜"根本不是主场。</div>
@@ -503,7 +603,7 @@
 </div>
 
 <!-- ============ P13 S5 奖牌通胀 ============ -->
-<div class="page" data-page="13">
+<div class="page" data-page="14">
   <div class="rh"><span><b>03 专题深挖</b> · S5 奖牌通胀</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">03</span>奖牌在通胀，拿牌却没变容易</h2>
   <div class="sub">总量涨了 8.6 倍，但每个运动员、每个代表团的平均夺牌机会反而缩水了七成以上。</div>
@@ -524,7 +624,7 @@
 </div>
 
 <!-- ============ P14 结论 ============ -->
-<div class="page" data-page="14">
+<div class="page" data-page="15">
   <div class="rh"><span><b>04</b> 结论</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">04</span>三条经得起双口径检验的结论</h2>
   <div class="sub">以下每一条都同时在小项口径与运动员行口径下成立；任何一条被推翻，本报告的叙事都会改写。</div>
@@ -539,7 +639,7 @@
     <tr>
       <td><strong>二、主场是脉冲不是台阶</strong></td>
       <td>主办一次，国家实力就上了一个台阶</td>
-      <td>19/20 届高于基准、中位 +13.3 枚，但指数 163 → T+1 112 → T+2 116；增量来自"多派 60% 的人"，而不是夺牌效率（反而 −10%）。</td>
+      <td>19/20 届高于基准、中位 +13.3 枚，但指数 162 → T+1 117 → T+2 113；增量来自"多派 60% 的人"，而不是夺牌效率（反而 −10%）。</td>
     </tr>
     <tr>
       <td><strong>三、总量平等，结构不平等</strong></td>
@@ -564,7 +664,7 @@
     <tr><td class="num">49.1%</td><td>2024 年女性参赛占比 · P1 / P7</td></tr>
     <tr><td class="num">−34.0 pp</td><td>2024 年摔跤项目的男女参赛差 · P7 / P9</td></tr>
     <tr><td class="num">+13.3 枚</td><td>东道主主办届相对基准的增量中位数 · P1 / P10</td></tr>
-    <tr><td class="num">163 → 112</td><td>东道主奖牌指数：主办届 → 下一届 · P10</td></tr>
+    <tr><td class="num">162 → 117</td><td>东道主奖牌指数：主办届 → 下一届 · P11</td></tr>
     <tr><td class="num">6,970</td><td>置换检验的零分布样本量 · P11</td></tr>
     <tr><td class="num">80.8% → 38.1%</td><td>Top5 国家奖牌份额的百年变化 · P13</td></tr>
   </table>
@@ -575,7 +675,7 @@
 </div>
 
 <!-- ============ P15 局限 ============ -->
-<div class="page" data-page="15">
+<div class="page" data-page="16">
   <div class="rh"><span><b>05</b> 局限与口径差异</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">05</span>我们没能回答的问题</h2>
   <div class="sub">以下四条是主动声明的边界，不是等评委来问的漏洞。</div>
@@ -586,6 +686,7 @@
     <tr><td>2020+ 泛化取下界</td><td>2020/2024 的 Event 被泛化，NOC-aware 口径逐 NOC 拆分后仍可能低估近年奖牌；运动员行口径作为上界并置检验。</td><td>所有近年数字</td></tr>
     <tr><td>巴黎 2024 无 T+1</td><td>东道主持久性只能观察到主办届与 T−1/T−2，2028 洛杉矶后才能回填 T+1/T+2 验证。</td><td>Fig.3-2 末端</td></tr>
     <tr><td>strict 与 NOC-aware 差 702</td><td>同色并列与双铜牌的计法差异。本报告正文统一用 NOC-aware，引用任务二图表时保留原口径并在图注注明。</td><td>历史总量、国别累计</td></tr>
+    <tr><td>702 中约 5 个是边角差异</td><td>除并列与团体外，1906 届内部再差 5 个单位，另有一处 Sport 归并造成差 1。这说明"完全精确"在现有数据上不可达；我们能保证的是<strong>差异可解释、可复算</strong>，而不是零误差。</td><td>历史总量合计</td></tr>
   </table>
 
   <h3 style="font-size:11.5pt;margin:6mm 0 2.5mm;">口径对照（供核查）</h3>
@@ -601,10 +702,26 @@
   <div class="callout">
     <b>可复现性承诺：</b>全部数字由 <code style="font-family:Consolas,monospace;font-size:8.4pt;">scripts/run_all.ps1</code> 从原始 CSV 一键重建；不存在手工修改的中间结果。
   </div>
+
+  <h3 style="font-size:11.5pt;margin:5mm 0 2.5mm;">这些缺口不会改变结论的走向</h3>
+  <table>
+    <tr><th style="width:31%">主结论</th><th style="width:16%">稳健程度</th><th>理由</th></tr>
+    <tr><td>榜首由口径决定</td><td>不受影响</td><td>差异本身就是结论；两套口径并列呈现，读者可自行复核</td></tr>
+    <tr><td>膨胀来自小项扩容</td><td>方向不变</td><td>2020+ 取下界只会低估近年奖牌，近年膨胀更快的判断因此更保守</td></tr>
+    <tr><td>主场是脉冲不是台阶</td><td>局部受限</td><td>巴黎缺 T+1，其余 19 届全部支持；2028 年后可回填验证</td></tr>
+    <tr><td>性别接近半数但项目层未平等</td><td>不受影响</td><td>直接按运动员行计数，不依赖小项归并假设</td></tr>
+  </table>
+
+  <h3 style="font-size:11.5pt;margin:4.5mm 0 2.5mm;">如果补齐，我们会优先做三件事</h3>
+  <ul class="tight">
+    <li><strong>引入面板数据</strong>：并入 GDP、人口、体育预算，用国家—年份固定效应把"体制效应"与"规模效应"分开。</li>
+    <li><strong>用 IOC 官方小项表替换泛化估计</strong>：把 702 从下界变成精确值，近年数字不必再用行口径兜底。</li>
+    <li><strong>等 2028 洛杉矶</strong>：补齐 T+1/T+2，把"脉冲"从 19 届的统计规律升级为两届衰减曲线。</li>
+  </ul>
 </div>
 
 <!-- ============ P16 方法 ============ -->
-<div class="page" data-page="16">
+<div class="page" data-page="17">
   <div class="rh"><span><b>06</b> 方法与复现</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">06</span>从一份 CSV 到 20 张图</h2>
   <div class="sub">整条管线无外部数据、无手工中间结果，任何一台装了 Python 与 Node 的机器都能重建全部图表。</div>
@@ -618,11 +735,30 @@
     <tr><td>④ 加分作品</td><td><code>task4-bonus/build_dashboard.py</code></td><td>单文件交互仪表盘（内联 Plotly，离线可开）</td></tr>
   </table>
 
+  <div class="flow">
+    <div class="box"><b>原始 CSV</b><span>252,565 行<br>1896–2024 · 29 届</span></div>
+    <div class="arw">→</div>
+    <div class="box"><b>清洗与口径</b><span>六类缺陷修复<br>21 项断言卡口</span></div>
+    <div class="arw">→</div>
+    <div class="box"><b>指标与图</b><span>20 幅图的数据层<br>JSON 单一来源</span></div>
+    <div class="arw">→</div>
+    <div class="box"><b>四类交付</b><span>PDF · 故事站<br>仪表盘 · 图资产</span></div>
+  </div>
+  <p style="font-size:8.4pt;color:var(--muted);margin:1mm 0 3mm;">数据单向流动，无循环引用；下游只读上游产物，改一次口径，全链路重算。</p>
+
   <h3 style="font-size:11.5pt;margin:5mm 0 2.5mm;">一键复现</h3>
   <p style="font-size:9pt;background:#F3F1E9;padding:3mm 4mm;border-left:2pt solid var(--accent);font-family:Consolas,monospace;line-height:1.9;">
     powershell -ExecutionPolicy Bypass -File scripts\run_all.ps1<br>
     <span style="color:var(--muted);font-family:inherit;"># 可选：-SkipTask1 跳过体检 / -SkipExports 只出 JSON / -Open 自动打开站点</span>
   </p>
+
+  <h3 style="font-size:11.5pt;margin:5mm 0 2.5mm;">常用命令</h3>
+  <table>
+    <tr><th style="width:38%">命令</th><th>作用</th></tr>
+    <tr><td><code>scripts\run_all.ps1 -SkipTask1</code></td><td>跳过体检，约 85 秒重建全部图表、站点与离线包</td></tr>
+    <tr><td><code>npm run export:figures -- A2</code></td><td>只重导单张图的 PNG@4x 与 SVG，数秒完成</td></tr>
+    <tr><td><code>python task1-data\pipeline\04_validate.py</code></td><td>跑 21 项断言，任一不符即中断并指出对应底表</td></tr>
+  </table>
 
   <h3 style="font-size:11.5pt;margin:5mm 0 2.5mm;">技术栈与资产</h3>
   <table>
@@ -636,8 +772,49 @@
   <p style="margin-top:3mm;">每张图的口径、分母、是否含 1906、数据版本，都写在 <code style="font-family:Consolas,monospace;font-size:8.4pt;">contracts/figure_registry.csv</code> 与 <code style="font-family:Consolas,monospace;font-size:8.4pt;">figure_caliber_matrix.csv</code> 中，可与本报告图注逐条对照。</p>
 </div>
 
-<!-- ============ P17 参考 ============ -->
-<div class="page" data-page="17">
+<!-- ============ P18 可追溯性 ============ -->
+<div class="page" data-page="18">
+  <div class="rh"><span><b>06</b> 方法与复现 · 可追溯性</span><span>数说奥运 1896–2024</span></div>
+  <h2><span class="num">06</span>每张图，都能反查到它的口径</h2>
+  <div class="sub">图资产不是"导出的图片"，而是带口径登记的可核查对象——这是本作品与"交一堆 PNG"最大的区别。</div>
+
+  <p>20 幅正图全部登记在 <code style="font-family:Consolas,monospace;font-size:8.4pt;">contracts/figure_registry.csv</code> 与 <code style="font-family:Consolas,monospace;font-size:8.4pt;">figure_caliber_matrix.csv</code> 中，字段包括：图号、标题、口径、分母、是否含 1906、数据版本、图注、解读、使用位置。评审可以拿任意一张图，从图号查到口径，再查到底表，再查到对应的断言。</p>
+
+  <table style="font-size:8pt;">
+    <tr><th style="width:11%">图号</th><th style="width:39%">口径</th><th style="width:11%">图号</th><th>口径</th></tr>
+    <tr><td>Fig.2-1</td><td>多口径对照（行 / strict / NOC-aware）</td><td>Fig.3-1</td><td>NOC-aware 小项 + 运动员行</td></tr>
+    <tr><td>Fig.2-2</td><td>NOC-aware 小项 · 逐届</td><td>Fig.3-2</td><td>NOC-aware 小项 · 指数化</td></tr>
+    <tr><td>Fig.2-3</td><td>NOC-aware 小项 · 逐届</td><td>Fig.3-3</td><td>NOC-aware 小项 · 比值</td></tr>
+    <tr><td>Fig.2-4</td><td>运动员行 · 全部记录</td><td>Fig.3-4</td><td>NOC-aware 小项 · 增量</td></tr>
+    <tr><td>Fig.2-5</td><td>运动员行 · 2024 单届</td><td>Fig.3-5</td><td>NOC-aware 小项 · 逐届</td></tr>
+    <tr><td>Fig.2-6</td><td>小项级 · 逐届</td><td>Fig.3-6</td><td>NOC-aware 小项 · 谱系</td></tr>
+    <tr><td>Fig.2-7</td><td>混合（人数用行、奖牌用小项）</td><td>Fig.3-7</td><td>NOC-aware 小项 · 分流合并</td></tr>
+    <tr><td>Fig.2-8</td><td>NOC-aware 小项 · 份额</td><td>Fig.3-8</td><td>NOC-aware 小项 · 逐届</td></tr>
+    <tr><td>Fig.2-9</td><td>NOC-aware 小项 · lift</td><td>Fig.3-9</td><td>NOC-aware 小项 · 份额</td></tr>
+    <tr><td>Fig.2-10</td><td>运动员行 · 2024 去重</td><td>Fig.3-10</td><td>NOC-aware 小项 · 双轴</td></tr>
+  </table>
+  <p style="font-size:8.2pt;color:var(--muted);margin-top:-1mm;">上述 20 幅均为"不含 1906 · 数据 v1.2"；另有任务一审计图 5 幅、任务四加分图 11 幅，登记于同一组契约表。</p>
+
+  <h3 style="font-size:11.5pt;margin:5mm 0 2.5mm;">关键校验值（任一不符即说明底表被改动）</h3>
+  <table>
+    <tr><th style="width:46%">校验项</th><th class="num">期望值</th><th>对应断言</th></tr>
+    <tr><td>NOC-aware 历史奖牌单位（不含 1906）</td><td class="num">17,935</td><td>任务一 04_validate 第 9 项</td></tr>
+    <tr><td>NOC-aware 历史奖牌单位（含 1906）</td><td class="num">18,159</td><td>第 10 项</td></tr>
+    <tr><td>2024 奖牌单位 / 金牌</td><td class="num">1,027 / 325</td><td>第 12 项</td></tr>
+    <tr><td>美国 / 英国 / 德国 / 中国 累计</td><td class="num">2,756 / 995 / 830 / 721</td><td>第 15–18 项</td></tr>
+    <tr><td>泛化 Event 行数（Q3）</td><td class="num">26,554 行 / 5,188 组</td><td>第 6 项</td></tr>
+  </table>
+
+  <h3 style="font-size:11.5pt;margin:4.5mm 0 2.5mm;">重建一次要多久</h3>
+  <p>跳过任务一时，全量重建约 <strong>85 秒</strong>：任务二管线 3.5 秒、20 张 4 倍图导出约 15 秒、任务三约 19 秒、站点构建与离线打包约 10 秒。大头是截图与重复解析同一份 CSV，而不是数据处理本身。日常改图只需 <code style="font-family:Consolas,monospace;font-size:8.2pt;">npm run export:figures -- A2</code> 单独重导，数秒即可。</p>
+
+  <div class="callout">
+    <b>为什么值得做这件事：</b>四名成员并行开发，最容易出的事故不是写不出图，而是<em>同一张图在不同模块里数字不一样</em>。契约表与断言的实际作用，是在合并前就把口径漂移拦住——本次开发中它至少拦下了三次（任务一 Q3 数字漂移、任务三脚注口径、任务四去重键多算 22 个单位）。
+  </div>
+</div>
+
+<!-- ============ P19 参考 ============ -->
+<div class="page" data-page="19">
   <div class="rh"><span><b>07</b> 参考资料与作品索引</span><span>数说奥运 1896–2024</span></div>
   <h2><span class="num">07</span>数据、工具与作品索引</h2>
 
@@ -664,6 +841,17 @@
     <tr><td>图资产</td><td>20 组 PNG@4x + SVG，目录 <code>task2-visual/exports</code>、<code>task3-insights/exports</code></td></tr>
     <tr><td>数据底表</td><td><code>shared/metrics/metrics_master.csv</code>、<code>task1-data/metrics/</code></td></tr>
   </table>
+
+  <h3 style="font-size:11.5pt;margin:5mm 0 2.5mm;">运行环境（复现所需的最小集合）</h3>
+  <table>
+    <tr><th style="width:30%">组件</th><th style="width:24%">版本</th><th>用途</th></tr>
+    <tr><td>Python</td><td>3.12 + pandas 3.0</td><td>任务一清洗聚合、任务四仪表盘构建</td></tr>
+    <tr><td>Node.js</td><td>20 LTS</td><td>任务二 / 三管线、Vite 5 站点、图导出脚本</td></tr>
+    <tr><td>Apache ECharts</td><td>5.5</td><td>全景与专题全部图表，同一份配置同时产出网页与静态图</td></tr>
+    <tr><td>Plotly</td><td>5.24</td><td>仅加分仪表盘，内联后单文件离线可开</td></tr>
+    <tr><td>puppeteer-core + Edge</td><td>随 Edge 大版本</td><td>无头浏览器导出 PNG@4x，并生成本 PDF</td></tr>
+  </table>
+  <p style="font-size:8.6pt;color:var(--muted);margin-top:2mm;">版本为构建本报告时的实际环境。Node 小版本变动不影响结果；Edge 大版本会改变字体回退与 4× 截图尺寸，因此图资产以导出的 SVG 为最终基准，PNG 仅供排版使用。</p>
 
   <div class="callout" style="margin-top:6mm;">
     <b>团队分工：</b>任务一 数据体检与口径（shengmy-git）· 任务二 百年全景与站点（本报告主笔）· 任务三 专题深挖（chuhaowang）· 任务四 加分仪表盘（Somoggyzz）。
