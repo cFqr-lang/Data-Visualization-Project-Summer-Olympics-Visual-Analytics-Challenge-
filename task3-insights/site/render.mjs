@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import puppeteer from 'puppeteer-core';
+import sharp from 'sharp';
 import { init as echartsInit, use as echartsUse } from 'echarts/core';
 import { BarChart, LineChart, ScatterChart } from 'echarts/charts';
 import {
@@ -23,10 +23,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 const dataDir = resolve(root, 'data');
 const outDir = resolve(root, 'exports');
-const EDGE = process.env.EDGE_PATH
-  ?? 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
-const ECHARTS_DIST = resolve(here, 'node_modules', 'echarts', 'dist', 'echarts.min.js');
-
 const C = {
   bg: '#FBFAF6', grid: '#D9D4C7', text: '#12211C', muted: '#5F6F68',
   flame: '#C24E2A', gold: '#B8891F', silver: '#7D878A', bronze: '#A05F38',
@@ -109,12 +105,21 @@ function buildCharts(d) {
   {
     const offs = ['-2', '-1', '0', '1', '2'];
     const offLabels = ['T-2', 'T-1', '主办届 T', 'T+1', 'T+2'];
-    const series = d.host.hosts.map((h) => ({
+    // MEX 1968 的指数高达 720（基准仅 1.25 枚），会压扁其余东道主；
+    // 与 Fig3-3 一致，将其从展示与中位数中剔除，并在副标题注明。
+    const hosts = d.host.hosts.filter((h) => !(h.noc === 'MEX' && h.year === 1968));
+    const median = (arr) => {
+      const v = arr.filter((x) => x != null).map(Number).sort((a, b) => a - b);
+      if (!v.length) return 0;
+      const n = v.length;
+      return n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2;
+    };
+    const series = hosts.map((h) => ({
       type: 'line', data: offs.map((o) => h.index[o]), symbol: 'none',
       lineStyle: { color: C.grid, width: 1.1 }, silent: true,
     }));
     const hi = { CHN: C.gold, GBR: C.mint, JPN: C.slate, KOR: C.bronze, BRA: C.muted, FRA: C.violet };
-    for (const h of d.host.hosts) {
+    for (const h of hosts) {
       if (hi[h.noc]) {
         series.push({
           type: 'line', name: `${h.noc} ${h.year}`, data: offs.map((o) => h.index[o]),
@@ -123,7 +128,8 @@ function buildCharts(d) {
       }
     }
     series.push({
-      type: 'line', name: '东道主中位数', data: offs.map((o) => d.host.persistence_median[o]),
+      type: 'line', name: '东道主中位数',
+      data: offs.map((o) => Math.round(median(hosts.map((h) => h.index[o])) * 10) / 10),
       symbol: 'circle', symbolSize: 6, lineStyle: { color: C.flame, width: 3.5 },
       markLine: {
         silent: true, symbol: 'none',
@@ -136,12 +142,14 @@ function buildCharts(d) {
     charts['Fig3-2'] = {
       file: 'Fig3-2_persistence_4x.png', w: 1380, h: 760,
       option: {
-        ...frame('主场加成是脉冲而非台阶：T+1 即快速回落', '奖牌指数以东道主前后各两届均值为 100', '数据 v1.0 · 保守小项口径 · 不含 1906 · 灰线为全部现代东道主'),
+        ...frame('主场加成是脉冲而非台阶：T+1 即快速回落',
+          '奖牌指数以东道主前后各两届均值为 100 · MEX 1968（720）已从坐标范围剔除',
+          '数据 v1.0 · 保守小项口径 · 不含 1906 · 灰线为 19 个现代东道主'),
         tooltip: { trigger: 'axis' },
         legend: { top: 70, right: 12, textStyle: { color: C.muted, fontSize: 11 } },
         grid: { left: 60, right: 40, top: 100, bottom: 48 },
         xAxis: { ...axisCommon, type: 'category', data: offLabels },
-        yAxis: { ...axisCommon, type: 'value', name: '奖牌指数', nameTextStyle: { color: C.muted } },
+        yAxis: { ...axisCommon, type: 'value', name: '奖牌指数', nameTextStyle: { color: C.muted }, max: 260 },
         series,
       },
     };
@@ -441,21 +449,12 @@ function buildCharts(d) {
 }
 
 function renderSvg(chartId, option, w, h) {
+  const optionNoAnim = { ...option, animation: false };
   const chart = echartsInit(null, null, { renderer: 'svg', ssr: true, width: w, height: h });
-  chart.setOption(option);
+  chart.setOption(optionNoAnim);
   const svg = chart.renderToSVGString();
   chart.dispose();
   return svg;
-}
-
-function buildHtml(chartId, option, w, h) {
-  const echartsJs = readFileSync(ECHARTS_DIST, 'utf8');
-  const payload = JSON.stringify(option).replace(/</g, '\\u003c');
-  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#FBFAF6}#stage{position:absolute;left:0;top:0}</style></head>
-<body><div id="stage" style="width:${w}px;height:${h}px"></div>
-<script>${echartsJs}</script>
-<script>var c=echarts.init(document.getElementById('stage'));c.setOption(${payload});window.__ready=true;</script>
-</body></html>`;
 }
 
 async function main() {
@@ -463,33 +462,17 @@ async function main() {
   const d = { host: load(JSON_PATHS.host), geo: load(JSON_PATHS.geo), inf: load(JSON_PATHS.inf) };
   const charts = buildCharts(d);
 
-  // 1) SVG via SSR
+  // ECharts SSR 生成 SVG（最终态，无动画），再用 sharp 栅格化为 PNG@4x。
+  // 这样出图不依赖浏览器与动画时序，避免导出时被截断。
   for (const [id, cfg] of Object.entries(charts)) {
     const svg = renderSvg(id, cfg.option, cfg.w, cfg.h);
-    writeFileSync(resolve(outDir, cfg.file.replace('_4x.png', '.svg')), svg, 'utf8');
-    console.log(`[SVG] ${id} ${cfg.file.replace('_4x.png', '.svg')}`);
-  }
-
-  // 2) PNG@4x via Edge（puppeteer-core，路径可用 EDGE_PATH 环境变量覆盖）
-  const browser = await puppeteer.launch({
-    executablePath: EDGE, headless: true,
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
-  });
-  try {
-    for (const [id, cfg] of Object.entries(charts)) {
-      const page = await browser.newPage();
-      await page.setViewport({ width: 1700, height: 1000, deviceScaleFactor: 4 });
-      await page.setContent(buildHtml(id, cfg.option, cfg.w, cfg.h), { waitUntil: 'load' });
-      await page.waitForFunction('window.__ready === true', { timeout: 30000 });
-      await new Promise((r) => setTimeout(r, 250));
-      const el = await page.$('#stage');
-      if (!el) throw new Error(`#stage 缺失：${id}`);
-      await el.screenshot({ path: resolve(outDir, cfg.file) });
-      console.log(`[PNG] ${id} ${cfg.file}`);
-      await page.close();
-    }
-  } finally {
-    await browser.close();
+    const svgName = cfg.file.replace('_4x.png', '.svg');
+    writeFileSync(resolve(outDir, svgName), svg, 'utf8');
+    await sharp(Buffer.from(svg))
+      .resize(cfg.w * 4, cfg.h * 4, { fit: 'fill' })
+      .png()
+      .toFile(resolve(outDir, cfg.file));
+    console.log(`[SVG+PNG] ${id} ${cfg.file}`);
   }
 }
 
