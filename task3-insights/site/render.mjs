@@ -263,11 +263,14 @@ function buildCharts(d) {
           {
             type: 'line', xAxisIndex: 1, yAxisIndex: 1, name: '美国',
             data: cold.map((y) => (d.geo.usa[y] != null ? d.geo.usa[y] : null)),
+            // 逐年画小圆点：缺席届断线后，复出年份的点与其余点同规格，不会成为孤立漂浮点
+            showSymbol: true, symbol: 'circle', symbolSize: 4,
             lineStyle: { color: C.slate }, itemStyle: { color: C.slate },
           },
           {
             type: 'line', xAxisIndex: 1, yAxisIndex: 1, name: '苏联',
             data: cold.map((y) => (d.geo.urs_lineage.URS[y] != null ? d.geo.urs_lineage.URS[y] : null)),
+            showSymbol: true, symbol: 'circle', symbolSize: 4,
             lineStyle: { color: C.flame }, itemStyle: { color: C.flame },
           },
         ],
